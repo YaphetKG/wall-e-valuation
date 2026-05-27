@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>wall-e-valuation — LLM Annotation Skill</title>
+  <style>
+    :root {
+      --bg:      #0f1117;
+      --surface: #1a1d27;
+      --border:  #2e3147;
+      --accent:  #6366f1;
+      --accent2: #818cf8;
+      --text:    #e2e8f0;
+      --muted:   #94a3b8;
+      --green:   #4ade80;
+      --code-bg: #12141e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    a { color: var(--accent2); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── Layout ── */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 1.5rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    header .logo { font-size: 1.5rem; }
+    header h1 { font-size: 1.25rem; font-weight: 600; }
+    header .tag {
+      margin-left: auto;
+      font-size: 0.75rem;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.2rem 0.6rem;
+      border-radius: 9999px;
+    }
+
+    main { max-width: 860px; margin: 0 auto; padding: 3rem 2rem; }
+
+    .hero { text-align: center; margin-bottom: 3.5rem; }
+    .hero h2 { font-size: 2.25rem; font-weight: 700; margin-bottom: 1rem; }
+    .hero p  { font-size: 1.1rem; color: var(--muted); max-width: 560px; margin: 0 auto 2rem; }
+
+    .download-btn {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      padding: 0.75rem 2rem;
+      border-radius: 8px;
+      cursor: pointer;
+      border: none;
+      transition: background 0.15s;
+    }
+    .download-btn:hover { background: var(--accent2); text-decoration: none; color: #fff; }
+
+    .sub-link { display: block; margin-top: 0.75rem; font-size: 0.875rem; color: var(--muted); }
+
+    /* ── Feature pills ── */
+    .pills { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; margin-bottom: 3rem; }
+    .pill {
+      font-size: 0.8rem; color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      background: var(--surface);
+    }
+
+    /* ── Steps section ── */
+    h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 1.25rem; }
+
+    .steps { display: flex; flex-direction: column; gap: 1.5rem; margin-bottom: 3rem; }
+    .step {
+      display: flex; gap: 1rem; align-items: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+    }
+    .step-num {
+      font-size: 1.25rem; font-weight: 700; color: var(--accent2);
+      min-width: 2rem; text-align: center; padding-top: 0.1rem;
+    }
+    .step-body h4 { font-size: 0.95rem; font-weight: 600; margin-bottom: 0.35rem; }
+    .step-body p  { font-size: 0.875rem; color: var(--muted); margin-bottom: 0.5rem; }
+
+    /* ── OS tabs ── */
+    .os-tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+    .os-tab {
+      font-size: 0.8rem; font-weight: 500;
+      padding: 0.3rem 0.85rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .os-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .os-panel { display: none; }
+    .os-panel.active { display: block; }
+
+    /* ── Code blocks ── */
+    .code-wrap { position: relative; }
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      overflow-x: auto;
+      font-family: "SF Mono", "Fira Code", Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.6;
+      color: #c9d1d9;
+    }
+    .copy-btn {
+      position: absolute; top: 0.5rem; right: 0.5rem;
+      font-size: 0.7rem; background: var(--surface);
+      border: 1px solid var(--border); color: var(--muted);
+      padding: 0.2rem 0.5rem; border-radius: 4px;
+      cursor: pointer; transition: color 0.15s;
+    }
+    .copy-btn:hover { color: var(--text); }
+    .copy-btn.copied { color: var(--green); border-color: var(--green); }
+
+    /* ── What it does ── */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 3rem; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 1.25rem;
+    }
+    .card .icon { font-size: 1.5rem; margin-bottom: 0.5rem; }
+    .card h4 { font-size: 0.9rem; font-weight: 600; margin-bottom: 0.35rem; }
+    .card p  { font-size: 0.82rem; color: var(--muted); }
+
+    /* ── Divider ── */
+    hr { border: none; border-top: 1px solid var(--border); margin: 2.5rem 0; }
+
+    footer {
+      text-align: center; padding: 2rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="logo">🤖</span>
+  <h1>wall-e-valuation</h1>
+  <span class="tag" id="version-tag">loading…</span>
+</header>
+
+<main>
+
+  <!-- ── Hero ── -->
+  <section class="hero">
+    <h2>Annotation that knows when to ask for help</h2>
+    <p>
+      A Claude skill that annotates rows in your dataset using an LLM,
+      then runs a second-pass review to surface only the disagreements
+      for human inspection.
+    </p>
+
+    <a class="download-btn" id="download-btn" href="#">
+      ⬇ Download latest release
+    </a>
+    <a class="sub-link" id="releases-link"
+       href="https://github.com/yaphet17/wall-e-valuation/releases">
+      View all releases on GitHub
+    </a>
+  </section>
+
+  <!-- ── Capability pills ── -->
+  <div class="pills">
+    <span class="pill">Claude Code</span>
+    <span class="pill">Claude Desktop</span>
+    <span class="pill">Anthropic &amp; OpenAI</span>
+    <span class="pill">Batch mode (~50% cheaper)</span>
+    <span class="pill">Excel + CSV</span>
+    <span class="pill">Chained tasks</span>
+    <span class="pill">Human-in-the-loop</span>
+  </div>
+
+  <!-- ── What it does ── -->
+  <h3>What it does</h3>
+  <div class="cards">
+    <div class="card">
+      <div class="icon">⚙️</div>
+      <h4>/annotate init</h4>
+      <p>Inspects your project, asks about your task and labels, and writes all config and spec files — no blank-page problem.</p>
+    </div>
+    <div class="card">
+      <div class="icon">▶️</div>
+      <h4>/annotate run</h4>
+      <p>Test on one row, sanity-check five, then annotate the whole dataset — sync or batch (cheaper for large sets).</p>
+    </div>
+    <div class="card">
+      <div class="icon">🔍</div>
+      <h4>/annotate validate</h4>
+      <p>A second LLM pass reviews the first. You only see the disagreements — typically 10–20% of rows — not every result.</p>
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- ── Install steps ── -->
+  <h3>Install in three steps</h3>
+
+  <div class="os-tabs">
+    <button class="os-tab" data-os="mac" onclick="switchOS('mac')">macOS</button>
+    <button class="os-tab" data-os="linux" onclick="switchOS('linux')">Linux</button>
+    <button class="os-tab" data-os="windows" onclick="switchOS('windows')">Windows</button>
+  </div>
+
+  <div class="steps">
+
+    <!-- Step 1 -->
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-body" style="flex:1">
+        <h4>Download and unzip</h4>
+        <p>Click the button above (or copy-paste the command below into a terminal).</p>
+
+        <div class="os-panel" id="panel-mac">
+          <div class="code-wrap">
+            <pre>curl -sSL https://github.com/yaphet17/wall-e-valuation/releases/latest/download/wall-e-valuation.zip \
+     -o wall-e-valuation.zip
+unzip -o wall-e-valuation.zip
+cd wall-e-valuation</pre>
+            <button class="copy-btn" onclick="copyCode(this)">copy</button>
+          </div>
+        </div>
+
+        <div class="os-panel" id="panel-linux">
+          <div class="code-wrap">
+            <pre>curl -sSL https://github.com/yaphet17/wall-e-valuation/releases/latest/download/wall-e-valuation.zip \
+     -o wall-e-valuation.zip
+unzip -o wall-e-valuation.zip
+cd wall-e-valuation</pre>
+            <button class="copy-btn" onclick="copyCode(this)">copy</button>
+          </div>
+        </div>
+
+        <div class="os-panel" id="panel-windows">
+          <div class="code-wrap">
+            <pre>Invoke-WebRequest `
+  -Uri "https://github.com/yaphet17/wall-e-valuation/releases/latest/download/wall-e-valuation.zip" `
+  -OutFile wall-e-valuation.zip
+Expand-Archive -Path wall-e-valuation.zip -Force
+Set-Location wall-e-valuation\wall-e-valuation</pre>
+            <button class="copy-btn" onclick="copyCode(this)">copy</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-body" style="flex:1">
+        <h4>Run the installer</h4>
+        <p>The installer auto-detects Claude Code and Claude Desktop and puts the skill in the right place.</p>
+
+        <div class="os-panel" id="panel2-mac">
+          <div class="code-wrap">
+            <pre>bash install.sh</pre>
+            <button class="copy-btn" onclick="copyCode(this)">copy</button>
+          </div>
+        </div>
+
+        <div class="os-panel" id="panel2-linux">
+          <div class="code-wrap">
+            <pre>bash install.sh</pre>
+            <button class="copy-btn" onclick="copyCode(this)">copy</button>
+          </div>
+        </div>
+
+        <div class="os-panel" id="panel2-windows">
+          <p style="font-size:0.8rem; color:var(--muted); margin-bottom:0.5rem;">
+            If you see a security error, first run:<br>
+            <code style="color:var(--accent2)">Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned</code>
+          </p>
+          <div class="code-wrap">
+            <pre>.\install.ps1</pre>
+            <button class="copy-btn" onclick="copyCode(this)">copy</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <h4>Restart and type <code style="color:var(--accent2)">/annotate</code></h4>
+        <p>
+          Restart Claude Code or Claude Desktop.
+          Open any conversation and type <strong>/annotate</strong> to begin.
+          The skill will guide you from there.
+        </p>
+      </div>
+    </div>
+
+  </div>
+
+  <hr>
+
+  <!-- ── Requirements ── -->
+  <h3>Requirements</h3>
+  <div class="cards">
+    <div class="card">
+      <div class="icon">🐍</div>
+      <h4>Python 3.10+</h4>
+      <p>The installer checks for Python and installs dependencies automatically. <a href="https://python.org">Download Python</a> if you don't have it.</p>
+    </div>
+    <div class="card">
+      <div class="icon">🔑</div>
+      <h4>API key</h4>
+      <p>An <a href="https://console.anthropic.com">Anthropic</a> or <a href="https://platform.openai.com">OpenAI</a> API key. The skill creates a <code>.env.template</code> showing where to put it.</p>
+    </div>
+    <div class="card">
+      <div class="icon">💬</div>
+      <h4>Claude Code or Claude Desktop</h4>
+      <p><a href="https://claude.ai/code">Claude Code</a> (CLI / IDE) or <a href="https://claude.ai/download">Claude Desktop</a>. Both support skills.</p>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  <a href="https://github.com/yaphet17/wall-e-valuation">GitHub</a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/yaphet17/wall-e-valuation/releases">Releases</a>
+  &nbsp;·&nbsp;
+  MIT License
+</footer>
+
+<script>
+  const REPO = "yaphet17/wall-e-valuation";
+  const DL_BASE = `https://github.com/${REPO}/releases/latest/download/wall-e-valuation.zip`;
+
+  // ── Set download button URL ──────────────────────────────────────────────────
+  document.getElementById("download-btn").href = DL_BASE;
+
+  // ── Fetch latest version tag from GitHub API ─────────────────────────────────
+  fetch(`https://api.github.com/repos/${REPO}/releases/latest`)
+    .then(r => r.json())
+    .then(d => {
+      if (d.tag_name) {
+        document.getElementById("version-tag").textContent = d.tag_name;
+      }
+    })
+    .catch(() => {
+      document.getElementById("version-tag").textContent = "latest";
+    });
+
+  // ── OS detection ─────────────────────────────────────────────────────────────
+  function detectOS() {
+    const ua = navigator.userAgent || "";
+    if (ua.includes("Win")) return "windows";
+    if (ua.includes("Mac")) return "mac";
+    return "linux";
+  }
+
+  function switchOS(os) {
+    // Deactivate all tabs
+    document.querySelectorAll(".os-tab").forEach(t => t.classList.remove("active"));
+    // Activate selected tab
+    document.querySelector(`[data-os="${os}"]`).classList.add("active");
+    // Show/hide panels
+    ["mac", "linux", "windows"].forEach(o => {
+      ["panel", "panel2"].forEach(prefix => {
+        const el = document.getElementById(`${prefix}-${o}`);
+        if (el) el.classList.toggle("active", o === os);
+      });
+    });
+  }
+
+  // ── Copy button ───────────────────────────────────────────────────────────────
+  function copyCode(btn) {
+    const pre = btn.parentElement.querySelector("pre");
+    navigator.clipboard.writeText(pre.textContent.trim()).then(() => {
+      btn.textContent = "copied ✓";
+      btn.classList.add("copied");
+      setTimeout(() => { btn.textContent = "copy"; btn.classList.remove("copied"); }, 2000);
+    });
+  }
+
+  // ── Init ──────────────────────────────────────────────────────────────────────
+  switchOS(detectOS());
+</script>
+</body>
+</html>

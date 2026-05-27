@@ -1,0 +1,127 @@
+name: Release
+
+# Triggers on version tags: git tag v1.0.0 && git push --tags
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write   # needed to create releases and upload assets
+
+jobs:
+  release:
+    name: Build and publish release
+    runs-on: ubuntu-latest
+
+    steps:
+      # ── 1. Checkout ──────────────────────────────────────────────────────────
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ── 2. Extract version from tag ──────────────────────────────────────────
+      - name: Get version
+        id: version
+        run: echo "VERSION=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+
+      # ── 3. Build release zip ─────────────────────────────────────────────────
+      - name: Build release zip
+        env:
+          VERSION: ${{ steps.version.outputs.VERSION }}
+        run: |
+          DIST="dist/wall-e-valuation"
+          mkdir -p "$DIST"
+
+          # Core deliverables
+          cp skill.md          "$DIST/"
+          cp requirements.txt  "$DIST/"
+          cp install.sh        "$DIST/"
+          cp install.ps1       "$DIST/"
+
+          # Supporting assets
+          cp -r templates      "$DIST/"
+          cp -r examples       "$DIST/"
+
+          # Stamp the version into a VERSION file
+          echo "$VERSION" > "$DIST/VERSION"
+
+          # Make shell installer executable inside the zip
+          chmod +x "$DIST/install.sh"
+
+          cd dist
+
+          # Versioned zip  (e.g. wall-e-valuation-v1.2.0.zip)
+          zip -r "wall-e-valuation-${VERSION}.zip" wall-e-valuation/
+
+          # Consistent-name zip — always overwritten so
+          # /releases/latest/download/wall-e-valuation.zip is a stable URL
+          cp "wall-e-valuation-${VERSION}.zip" wall-e-valuation.zip
+
+          echo "Built:"
+          ls -lh dist/*.zip
+
+      # ── 4. Write release notes ───────────────────────────────────────────────
+      - name: Write release notes
+        env:
+          REPO: ${{ github.repository }}
+          VERSION: ${{ steps.version.outputs.VERSION }}
+        run: |
+          cat > release-notes.md << NOTES
+          ## Install
+
+          > **Non-technical users:** download the zip, unzip it, and run the
+          > installer for your operating system. That's it.
+
+          ---
+
+          ### macOS / Linux
+
+          \`\`\`bash
+          curl -sSL https://github.com/${REPO}/releases/latest/download/wall-e-valuation.zip \\
+               -o wall-e-valuation.zip
+          unzip -o wall-e-valuation.zip
+          cd wall-e-valuation
+          bash install.sh
+          \`\`\`
+
+          ### Windows (PowerShell)
+
+          \`\`\`powershell
+          Invoke-WebRequest \`
+            -Uri "https://github.com/${REPO}/releases/latest/download/wall-e-valuation.zip" \`
+            -OutFile wall-e-valuation.zip
+          Expand-Archive -Path wall-e-valuation.zip -Force
+          Set-Location wall-e-valuation\wall-e-valuation
+          .\install.ps1
+          \`\`\`
+
+          > If PowerShell blocks the script, run this once first:
+          > \`Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned\`
+
+          ---
+
+          ### One-liner (macOS / Linux, no download needed)
+
+          \`\`\`bash
+          curl -sSL https://raw.githubusercontent.com/${REPO}/main/install.sh | bash
+          \`\`\`
+
+          ---
+
+          After installing, **restart Claude Code or Claude Desktop** and type \`/annotate\`
+          in any conversation to get started.
+
+          Full documentation: https://github.com/${REPO}#readme
+          NOTES
+
+      # ── 5. Create GitHub Release ─────────────────────────────────────────────
+      - name: Create GitHub Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.VERSION }}
+        run: |
+          gh release create "${VERSION}" \
+            --title "wall-e-valuation ${VERSION}" \
+            --notes-file release-notes.md \
+            "dist/wall-e-valuation-${VERSION}.zip" \
+            "dist/wall-e-valuation.zip"

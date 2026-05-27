@@ -1,4 +1,4 @@
-# abstract-annotator
+# wall-e-valuation
 
 A spec-driven, row-wise LLM annotation skill for Claude Code and Claude Desktop.
 
@@ -30,35 +30,58 @@ API for cost reduction.
 
 ## Installation
 
-### Claude Code
+### Easiest — download and run the installer
 
-**Project-level** (skill available in this project only):
+> 📖 **Non-technical users:** visit the [install page](https://yaphet17.github.io/wall-e-valuation/)
+> for a visual step-by-step guide with OS-detected commands.
+
+**macOS / Linux:**
 ```bash
-mkdir -p .claude/skills
-cp /path/to/abstract-annotator/skill.md .claude/skills/annotate.md
+curl -sSL https://github.com/yaphet17/wall-e-valuation/releases/latest/download/wall-e-valuation.zip \
+     -o wall-e-valuation.zip
+unzip -o wall-e-valuation.zip
+cd wall-e-valuation
+bash install.sh
 ```
 
-**Global** (skill available in all projects):
+**Windows (PowerShell):**
+```powershell
+Invoke-WebRequest `
+  -Uri "https://github.com/yaphet17/wall-e-valuation/releases/latest/download/wall-e-valuation.zip" `
+  -OutFile wall-e-valuation.zip
+Expand-Archive -Path wall-e-valuation.zip -Force
+Set-Location wall-e-valuation\wall-e-valuation
+.\install.ps1
+```
+
+The installer auto-detects Claude Code and Claude Desktop locations and
+copies the skill to both. It also installs Python dependencies.
+
+### One-liner (macOS / Linux)
+
 ```bash
+curl -sSL https://raw.githubusercontent.com/yaphet17/wall-e-valuation/main/install.sh | bash
+```
+
+### Manual install
+
+```bash
+# Claude Code — global (works in all projects)
 mkdir -p ~/.claude/skills
-cp /path/to/abstract-annotator/skill.md ~/.claude/skills/annotate.md
+cp skill.md ~/.claude/skills/annotate.md
+
+# Claude Code — project only
+mkdir -p .claude/skills
+cp skill.md .claude/skills/annotate.md
+
+# Claude Desktop — macOS
+cp skill.md ~/Library/Application\ Support/Claude/skills/annotate.md
+
+# Claude Desktop — Windows
+copy skill.md "%APPDATA%\Claude\skills\annotate.md"
 ```
 
-### Claude Desktop
-
-```bash
-# macOS
-mkdir -p ~/Library/Application\ Support/Claude/skills
-cp /path/to/abstract-annotator/skill.md \
-   ~/Library/Application\ Support/Claude/skills/annotate.md
-
-# Windows
-mkdir -p "$APPDATA\Claude\skills"
-copy skill.md "$APPDATA\Claude\skills\annotate.md"
-```
-
-After copying, restart Claude Desktop (or reload skills) for the change
-to take effect.
+After installing, restart Claude Code or Claude Desktop.
 
 ---
 
